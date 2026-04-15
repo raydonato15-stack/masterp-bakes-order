@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Master P Bakes — Order Form</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: Arial, Helvetica, sans-serif;
+    background: #F0F4FA;
+    color: #1A1A2E;
+    min-height: 100vh;
+    padding: 24px 16px 48px;
+  }
+
+  .form-wrap { max-width: 680px; margin: 0 auto; }
+
+  /* Header */
+  .form-header {
+    background: #0C2D6B;
+    border-radius: 12px 12px 0 0;
+    padding: 24px 28px 18px;
+  }
+  .form-header h1 { color: #fff; font-size: 22px; font-weight: 700; margin: 0 0 4px; }
+  .form-header p  { color: rgba(255,255,255,.65); font-size: 13px; }
+  .gold-bar { height: 5px; background: #F5C100; }
+
+  .made-to-order {
+    background: #0e3580;
+    padding: 12px 28px;
+    display: flex; gap: 12px; align-items: flex-start;
+  }
+  .made-to-order svg { flex-shrink: 0; margin-top: 2px; }
+  .made-to-order p { font-size: 12px; color: rgba(255,255,255,.82); line-height: 1.65; }
+  .made-to-order strong { color: #F5C100; }
+
+  /* Card sections */
+  .form-card {
+    background: #fff;
+    border: 1px solid #D0D7E3;
+    border-top: none;
+  }
+  .form-card:last-of-type { border-radius: 0 0 12px 12px; }
+
+  .section { padding: 20px 28px; border-bottom: 1px solid #E8ECF4; }
+  .section:last-child { border-bottom: none; }
+
+  .section-title {
+    font-size: 11px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: .07em; color: #6B7A99;
+    display: flex; align-items: center; gap: 8px; margin: 0 0 14px;
+  }
+  .step-badge {
+    width: 22px; height: 22px; border-radius: 50%;
+    background: #0C2D6B; color: #fff;
+    font-size: 11px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .step-badge.done { background: #F5C100; color: #0C2D6B; }
+
+  /* Field styles */
+  .field-group { margin: 0 0 14px; }
+  .field-group:last-child { margin: 0; }
+  label.field-label {
+    display: block; font-size: 13px; font-weight: 600;
+    color: #1A1A2E; margin: 0 0 5px;
+  }
+  .req { color: #E53935; margin-left: 2px; }
+  .hint { font-size: 11px; color: #8896B0; margin: -3px 0 7px; }
+
+  input[type=text], input[type=email], input[type=tel], select, textarea {
+    width: 100%;
+    border: 1px solid #C5D0E0;
+    border-radius: 8px;
+    padding: 9px 12px;
+    font-size: 13px;
+    color: #1A1A2E;
+    font-family: Arial, Helvetica, sans-serif;
+    background: #fff;
+    appearance: none;
+    -webkit-appearance: none;
+    transition: border-color .15s;
+  }
+  input:focus, select:focus, textarea:focus {
+    outline: none; border-color: #378ADD;
+    box-shadow: 0 0 0 3px rgba(55,138,221,.12);
+  }
+  select {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='11' height='7'%3E%3Cpath d='M1 1l4.5 5L10 1' stroke='%238896B0' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    padding-right: 32px;
+    cursor: pointer;
+  }
+  textarea { resize: vertical; min-height: 80px; line-height: 1.55; }
+
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+  /* Lead time badge */
+  .lead-badge {
+    display: inline-flex; align-items: center; gap: 5px;
+    background: #FFF8D6; border: 1px solid #E8D85A;
+    border-radius: 20px; padding: 4px 12px;
+    font-size: 11px; font-weight: 700; color: #856800;
+    margin: 0 0 12px;
+  }
+
+  /* Location cards */
+  .location-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .loc-card {
+    border: 1px solid #C5D0E0; border-radius: 10px;
+    padding: 12px 14px; cursor: pointer;
+    display: flex; align-items: flex-start; gap: 10px;
+    transition: border-color .15s, background .15s;
+  }
+  .loc-card:hover { border-color: #378ADD; }
+  .loc-card.selected { border-color: #F5C100; background: #FFFDF0; }
+  .loc-card input[type=radio] { margin-top: 2px; accent-color: #0C2D6B; cursor: pointer; flex-shrink: 0; }
+  .loc-name { font-size: 13px; font-weight: 600; color: #1A1A2E; margin: 0 0 2px; }
+  .loc-detail { font-size: 11px; color: #6B7A99; }
+
+  /* Info banner */
+  .info-banner {
+    background: #E8F1FB; border: 1px solid #A8C8F0;
+    border-radius: 8px; padding: 9px 12px;
+    font-size: 11px; color: #0C447C;
+    display: flex; gap: 8px; align-items: flex-start;
+    margin: 0 0 12px;
+  }
+  .info-banner svg { flex-shrink: 0; margin-top: 1px; }
+
+  /* Flavor table */
+  .flavor-row {
+    display: grid; grid-template-columns: 1fr 160px;
+    gap: 10px; align-items: center;
+    padding: 9px 0;
+    border-bottom: 1px solid #EEF1F8;
+  }
+  .flavor-row:last-child { border-bottom: none; }
+  .flavor-name { font-size: 13px; color: #1A1A2E; }
+  .flavor-price { font-size: 11px; color: #8896B0; margin-top: 2px; }
+  .qty-select { font-size: 12px; }
+
+  /* Order summary */
+  .order-summary {
+    background: #F4F7FC; border-radius: 8px;
+    padding: 12px 14px; margin: 14px 0 0;
+    display: none;
+  }
+  .summary-title { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: #8896B0; margin: 0 0 8px; }
+  .sum-row { display: flex; justify-content: space-between; font-size: 12px; color: #3D4560; padding: 2px 0; }
+  .sum-row span:last-child { font-weight: 600; color: #1A1A2E; }
+  .sum-total { display: flex; justify-content: space-between; font-size: 14px; font-weight: 700; color: #0C2D6B; padding: 8px 0 0; margin: 6px 0 0; border-top: 1px solid #D0D7E3; }
+  .sum-note { font-size: 10px; color: #8896B0; margin: 5px 0 0; }
+  .badge-whole { background: #FFF8D6; color: #856800; font-size: 10px; padding: 1px 6px; border-radius: 10px; margin-left: 4px; font-weight: 600; }
+  .badge-slice { background: #E6F1FB; color: #0C447C; font-size: 10px; padding: 1px 6px; border-radius: 10px; margin-left: 4px; font-weight: 600; }
+
+  /* Allergy chips */
+  .allergy-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0 0 12px; }
+  .allergy-chip {
+    display: flex; align-items: center; gap: 8px;
+    border: 1px solid #C5D0E0; border-radius: 8px;
+    padding: 8px 11px; cursor: pointer;
+    transition: border-color .15s, background .15s;
+  }
+  .allergy-chip:hover { border-color: #A8C8F0; }
+  .allergy-chip.checked { border-color: #E53935; background: #FFF0F0; }
+  .allergy-chip input { accent-color: #E53935; width: 14px; height: 14px; cursor: pointer; flex-shrink: 0; }
+  .allergy-chip span { font-size: 12px; color: #1A1A2E; }
+  .allergy-chip.checked span { color: #B71C1C; font-weight: 600; }
+  .allergy-warn {
+    background: #FFEBEE; border: 1px solid #FFCDD2;
+    border-radius: 8px; padding: 9px 12px;
+    font-size: 12px; color: #B71C1C;
+    margin: 0 0 12px; display: none;
+  }
+
+  /* Occasion chips */
+  .occasion-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; margin: 0 0 14px; }
+  .occ-chip {
+    border: 1px solid #C5D0E0; border-radius: 10px;
+    padding: 10px 8px; text-align: center;
+    cursor: pointer; font-size: 12px; color: #6B7A99;
+    transition: all .15s;
+  }
+  .occ-chip:hover { border-color: #A8C8F0; }
+  .occ-chip.selected { border-color: #F5C100; background: #FFFDF0; color: #856800; font-weight: 600; }
+  .occ-icon { font-size: 20px; display: block; margin: 0 0 4px; }
+
+  /* Char counter */
+  .char-count { font-size: 11px; color: #8896B0; text-align: right; margin: 4px 0 0; }
+
+  /* Error states */
+  .error-msg { font-size: 11px; color: #E53935; margin: 4px 0 0; display: none; }
+  input.error, select.error, textarea.error { border-color: #E53935; }
+
+  /* Privacy note */
+  .privacy-note {
+    background: #F4F7FC; border-radius: 8px;
+    padding: 9px 12px; margin: 12px 0 0;
+    font-size: 11px; color: #6B7A99;
+    display: flex; gap: 7px; align-items: flex-start;
+  }
+
+  /* Submit */
+  .submit-section { padding: 20px 28px; background: #F4F7FC; border-radius: 0 0 12px 12px; }
+  .submit-btn {
+    width: 100%; background: #0C2D6B; color: #fff;
+    border: none; border-radius: 10px;
+    padding: 14px; font-size: 15px; font-weight: 700;
+    cursor: pointer; letter-spacing: .02em;
+    transition: background .15s;
+    font-family: Arial, Helvetica, sans-serif;
+  }
+  .submit-btn:hover { background: #1A3F8F; }
+  .submit-note { font-size: 11px; color: #8896B0; text-align: center; margin: 8px 0 0; }
+
+  /* Success screen */
+  .success-screen {
+    display: none; text-align: center;
+    padding: 48px 28px;
+    background: #fff; border: 1px solid #D0D7E3;
+    border-top: none; border-radius: 0 0 12px 12px;
+  }
+  .success-icon { font-size: 56px; margin: 0 0 16px; }
+  .success-screen h2 { color: #0C2D6B; font-size: 22px; margin: 0 0 8px; }
+  .success-screen p { color: #6B7A99; font-size: 14px; line-height: 1.6; }
+  .order-ref { background: #FFF8D6; border: 1px solid #E8D85A; border-radius: 8px; padding: 10px 16px; margin: 16px auto; display: inline-block; font-size: 13px; font-weight: 700; color: #856800; }
+
+  @media (max-width: 480px) {
+    body { padding: 0 0 32px; }
+    .form-header, .made-to-order, .section, .submit-section { padding-left: 16px; padding-right: 16px; }
+    .two-col, .location-grid { grid-template-columns: 1fr; }
+    .occasion-grid { grid-template-columns: repeat(2,1fr); }
+    .flavor-row { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="form-wrap">
+
+  <!-- Header -->
+  <div class="form-header">
+    <h1>Master P Bakes</h1>
+    <p>Handcrafted Cheesecakes · Severna Park · Glen Burnie · Pasadena, MD</p>
+  </div>
+  <div class="gold-bar"></div>
+  <div class="made-to-order">
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+      <circle cx="8" cy="8" r="7.5" stroke="#F5C100" stroke-width="1"/>
+      <path d="M8 5.5v4M8 11v.5" stroke="#F5C100" stroke-width="1.4" stroke-linecap="round"/>
+    </svg>
+    <p><strong>Made to order · Small batch.</strong> Every cheesecake is handcrafted fresh in a licensed commercial kitchen. All orders are picked up at <strong>The Big Bean Coffee House</strong> in the Greater Severna Park area.</p>
+  </div>
+
+  <!-- Form sections -->
+  <div class="form-card" id="form-body">
+
+    <!-- SECTION 1: Contact Info -->
+    <div class="section" id="sec-contact">
+      <div class="section-title"><span class="step-badge" id="badge-1">1</span>Your contact info</div>
+
+      <div class="two-col" style="margin-bottom:14px">
+        <div class="field-group">
+          <label class="field-label" for="fname">First name <span class="req">*</span></label>
+          <input type="text" id="fname" placeholder="Janelle" oninput="checkContact()">
+          <div class="error-msg" id="err-fname">First name is required.</div>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="lname">Last name <span class="req">*</span></label>
+          <input type="text" id="lname" placeholder="Smith" oninput="checkContact()">
+          <div class="error-msg" id="err-lname">Last name is required.</div>
+        </div>
+      </div>
+
+      <div class="field-group" style="margin-bottom:14px">
+        <label class="field-label" for="email">Email address <span class="req">*</span></label>
+        <input type="email" id="email" placeholder="you@example.com" oninput="checkContact()">
+        <div class="error-msg" id="err-email">A valid email is required.</div>
+      </div>
+
+      <div class="field-group">
+        <label class="field-label" for="phone">Phone number <span style="font-weight:400;color:#8896B0;font-size:12px">(optional — for faster updates)</span></label>
+        <input type="tel" id="phone" placeholder="(410) 555-0192">
+      </div>
+
+      <div class="privacy-note">
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="6.5" stroke="#8896B0" stroke-width="1"/><path d="M7 6v3.5M7 4.5v.5" stroke="#8896B0" stroke-width="1.1" stroke-linecap="round"/></svg>
+        <span>Your info is used only to manage your order and send confirmation. It will never be shared or sold.</span>
+      </div>
+    </div>
+
+    <!-- SECTION 2: Pickup Date & Location -->
+    <div class="section" id="sec-pickup">
+      <div class="section-title"><span class="step-badge" id="badge-2">2</span>Pickup date &amp; location</div>
+
+      <div class="lead-badge">
+        <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><circle cx="6" cy="6" r="5.5" stroke="#856800" stroke-width="1"/><path d="M6 3.5V6.3l1.8 1" stroke="#856800" stroke-width="1.1" stroke-linecap="round"/></svg>
+        Orders must be placed at least 2 weeks in advance
+      </div>
+
+      <div class="field-group" style="margin-bottom:14px">
+        <label class="field-label" for="pickup-date">Pickup date <span class="req">*</span></label>
+        <div class="hint">Available dates are added each month. Select your preferred window.</div>
+        <select id="pickup-date" onchange="onDateChange()">
+          <option value="">Select a pickup date…</option>
+          <option value="Fri Apr 18">Friday, April 18th — Big Bean (Severna Park)</option>
+          <option value="Sat Apr 19">Saturday, April 19th — Big Bean (Millersville)</option>
+          <option value="Fri Apr 25">Friday, April 25th — Big Bean (Annapolis)</option>
+          <option value="Sat Apr 26">Saturday, April 26th — Big Bean (Severna Park)</option>
+          <option value="Custom">Request a different date…</option>
+        </select>
+        <div class="error-msg" id="err-date">Please select a pickup date.</div>
+      </div>
+
+      <div id="custom-date-wrap" style="display:none;margin-bottom:14px">
+        <label class="field-label" for="custom-date">Preferred date or window</label>
+        <input type="text" id="custom-date" placeholder="e.g. Any Saturday in May — Severna Park">
+      </div>
+
+      <div class="field-group">
+        <label class="field-label">Pickup location <span class="req">*</span></label>
+        <div class="info-banner" style="margin-bottom:10px">
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="6.5" stroke="#378ADD" stroke-width="1"/><path d="M7 6v4M7 4.5v.5" stroke="#378ADD" stroke-width="1.2" stroke-linecap="round"/></svg>
+          <span>All pickups are at a Big Bean Coffee House location. Typically Friday afternoons &amp; Saturday mornings.</span>
+        </div>
+        <div class="location-grid" id="loc-grid">
+          <label class="loc-card" onclick="selectLoc(this)">
+            <input type="radio" name="location" value="Severna Park">
+            <div><div class="loc-name">Severna Park</div><div class="loc-detail">542 Baltimore-Annapolis Blvd</div></div>
+          </label>
+          <label class="loc-card" onclick="selectLoc(this)">
+            <input type="radio" name="location" value="Millersville">
+            <div><div class="loc-name">Millersville</div><div class="loc-detail">Millersville Rd, Millersville</div></div>
+          </label>
+          <label class="loc-card" onclick="selectLoc(this)">
+            <input type="radio" name="location" value="Annapolis">
+            <div><div class="loc-name">Annapolis</div><div class="loc-detail">Forest Dr, Annapolis</div></div>
+          </label>
+        </div>
+        <div class="error-msg" id="err-loc">Please select a pickup location.</div>
+      </div>
+    </div>
+
+    <!-- SECTION 3: Cheesecake Selection -->
+    <div class="section" id="sec-cakes">
+      <div class="section-title"><span class="step-badge" id="badge-3">3</span>Cheesecake selection</div>
+      <div class="hint" style="margin:0 0 12px">Select a quantity for each flavor. Leave on "None" to skip.</div>
+      <div id="flavor-list"></div>
+      <div class="order-summary" id="order-summary">
+        <div class="summary-title">Order summary</div>
+        <div id="summary-lines"></div>
+        <div class="sum-total"><span>Estimated total</span><span id="summary-total">$0</span></div>
+        <div class="sum-note">Tax not included · A deposit may be required at confirmation.</div>
+      </div>
+    </div>
+
+    <!-- SECTION 4: Allergies -->
+    <div class="section" id="sec-allergy">
+      <div class="section-title"><span class="step-badge" id="badge-4">4</span>Allergies &amp; dietary needs</div>
+      <label class="field-label" style="margin-bottom:5px">Select all that apply</label>
+      <div class="hint">This is shared directly with the baker before preparation begins.</div>
+      <div class="allergy-grid" id="allergy-grid"></div>
+      <div class="allergy-warn" id="allergy-warn">
+        ⚠️ Serious allergen selected. The baker will contact you before finalizing your order to confirm safe preparation.
+      </div>
+      <div class="field-group">
+        <label class="field-label" for="other-allergy" style="font-weight:500">Other allergies or dietary needs</label>
+        <input type="text" id="other-allergy" placeholder="e.g. coconut, blackberry, shellfish…">
+      </div>
+    </div>
+
+    <!-- SECTION 5: Occasion & Requests -->
+    <div class="section" id="sec-occasion">
+      <div class="section-title"><span class="step-badge" id="badge-5">5</span>Special occasion &amp; requests</div>
+      <label class="field-label" style="margin-bottom:6px">What's the occasion? <span style="font-weight:400;color:#8896B0;font-size:12px">(optional)</span></label>
+      <div class="occasion-grid" id="occ-grid"></div>
+      <div id="occ-custom-wrap" style="display:none;margin-bottom:14px">
+        <input type="text" id="occ-custom" placeholder="Describe the occasion…">
+      </div>
+      <div class="field-group">
+        <label class="field-label" for="special-req">Special requests <span style="font-weight:400;color:#8896B0;font-size:12px">(optional)</span></label>
+        <div class="hint">Box inscriptions, freezing instructions, timing notes, personalizations, etc.</div>
+        <textarea id="special-req" maxlength="300" placeholder="e.g. Can the box say Happy Birthday Janelle? Please freeze before pickup." oninput="updateChar()"></textarea>
+        <div class="char-count"><span id="char-left">300</span> characters remaining</div>
+      </div>
+    </div>
+
+  </div><!-- /form-card -->
+
+  <!-- Submit -->
+  <div class="submit-section">
+    <button class="submit-btn" onclick="submitOrder()">Submit Order</button>
+    <div class="submit-note">You'll receive a confirmation email with your order details and next steps.</div>
+  </div>
+
+  <!-- Success -->
+  <div class="form-card success-screen" id="success-screen">
+    <div class="success-icon">🎂</div>
+    <h2>Order received!</h2>
+    <div class="order-ref" id="order-ref">Order #MPB-0001</div>
+    <p>Thank you! Your order has been submitted and is being reviewed.<br>You'll receive a confirmation email within 24 hours with deposit instructions and your confirmed pickup window.</p>
+    <p style="margin-top:12px;color:#6B7A99;font-size:13px">Questions? Reach us at <strong style="color:#0C2D6B">masterp@masterp.bakes</strong></p>
+  </div>
+
+</div><!-- /form-wrap -->
+
+<script>
+const FLAVORS = [
+  {name:'Plain NY Style',     slice:7,  whole:60},
+  {name:'Strawberry Swirl',   slice:8,  whole:60},
+  {name:'Triple Chocolate',   slice:8,  whole:65},
+  {name:"Reese's",            slice:8,  whole:65},
+  {name:'Key Lime',           slice:8,  whole:65},
+  {name:'Raspberry Swirl',    slice:8,  whole:65},
+  {name:'Mint Chocolate Chip',slice:8,  whole:65},
+];
+
+const ALLERGENS = [
+  {id:'peanuts',   label:'Peanuts',              serious:true},
+  {id:'treenuts',  label:'Tree nuts',             serious:true},
+  {id:'dairy',     label:'Dairy-free needed',     serious:false},
+  {id:'gluten',    label:'Gluten-free needed',    serious:false},
+  {id:'eggs',      label:'Eggs',                  serious:true},
+  {id:'soy',       label:'Soy',                   serious:false},
+  {id:'none',      label:'No allergies',          serious:false},
+];
+
+const OCCASIONS = [
+  {id:'birthday',    icon:'🎂', label:'Birthday'},
+  {id:'anniversary', icon:'💍', label:'Anniversary'},
+  {id:'holiday',     icon:'🎄', label:'Holiday'},
+  {id:'valentines',  icon:'🩷', label:"Valentine's"},
+  {id:'justbecause', icon:'🌸', label:'Just because'},
+  {id:'other',       icon:'+',  label:'Other'},
+];
+
+// Build flavor rows
+function buildFlavors() {
+  document.getElementById('flavor-list').innerHTML = FLAVORS.map((f,i) => `
+    <div class="flavor-row">
+      <div>
+        <div class="flavor-name">${f.name}</div>
+        <div class="flavor-price">Slice $${f.slice} &nbsp;·&nbsp; Whole cake $${f.whole}</div>
+      </div>
+      <select class="qty-select" data-i="${i}" onchange="updateSummary()">
+        <option value="">None</option>
+        <optgroup label="— Slices —">
+          ${[1,2,3,4,5,6,7,8].map(n=>`<option value="${n}s">${n} slice${n>1?'s':''}</option>`).join('')}
+        </optgroup>
+        <optgroup label="— Whole cake —">
+          <option value="1w">1 whole cake (8 slices)</option>
+          <option value="2w">2 whole cakes</option>
+        </optgroup>
+      </select>
+    </div>`).join('');
+}
+
+// Build allergen chips
+function buildAllergens() {
+  document.getElementById('allergy-grid').innerHTML = ALLERGENS.map(a => `
+    <label class="allergy-chip" id="ac-${a.id}" onclick="toggleAllergy('${a.id}',${a.serious})">
+      <input type="checkbox" id="cb-${a.id}">
+      <span>${a.label}</span>
+    </label>`).join('');
+}
+
+// Build occasion chips
+function buildOccasions() {
+  document.getElementById('occ-grid').innerHTML = OCCASIONS.map(o => `
+    <div class="occ-chip" id="oc-${o.id}" onclick="selectOcc('${o.id}')">
+      <span class="occ-icon">${o.icon}</span>${o.label}
+    </div>`).join('');
+}
+
+// Contact check
+function checkContact() {
+  const fn = document.getElementById('fname').value.trim();
+  const ln = document.getElementById('lname').value.trim();
+  const em = document.getElementById('email').value.trim();
+  setDone('badge-1', fn && ln && em.includes('@') && em.includes('.'));
+}
+
+// Date change
+function onDateChange() {
+  const v = document.getElementById('pickup-date').value;
+  document.getElementById('custom-date-wrap').style.display = v === 'Custom' ? 'block' : 'none';
+  document.getElementById('err-date').style.display = 'none';
+  document.getElementById('pickup-date').classList.remove('error');
+}
+
+// Location select
+function selectLoc(label) {
+  document.querySelectorAll('.loc-card').forEach(c => c.classList.remove('selected'));
+  label.classList.add('selected');
+  document.getElementById('err-loc').style.display = 'none';
+  checkPickup();
+}
+
+function checkPickup() {
+  const d = document.getElementById('pickup-date').value;
+  const l = document.querySelector('input[name=location]:checked');
+  setDone('badge-2', !!(d && l));
+}
+
+// Order summary
+function updateSummary() {
+  const selects = document.querySelectorAll('.qty-select');
+  let lines = [], total = 0;
+  selects.forEach(s => {
+    if (!s.value) return;
+    const i = parseInt(s.dataset.i);
+    const qty = parseInt(s.value);
+    const isWhole = s.value.endsWith('w');
+    const price = isWhole ? FLAVORS[i].whole * qty : FLAVORS[i].slice * qty;
+    lines.push({name: FLAVORS[i].name, qty, isWhole, price});
+    total += price;
+  });
+  const sumEl = document.getElementById('order-summary');
+  if (!lines.length) { sumEl.style.display = 'none'; setDone('badge-3', false); return; }
+  sumEl.style.display = 'block';
+  document.getElementById('summary-lines').innerHTML = lines.map(l =>
+    `<div class="sum-row"><span>${l.name}<span class="${l.isWhole?'badge-whole':'badge-slice'}">${l.isWhole?'whole':'slice'}</span> × ${l.qty}</span><span>$${l.price}</span></div>`
+  ).join('');
+  document.getElementById('summary-total').textContent = '$' + total;
+  setDone('badge-3', true);
+}
+
+// Allergen toggle
+function toggleAllergy(id, serious) {
+  const chip = document.getElementById('ac-' + id);
+  const cb   = document.getElementById('cb-'  + id);
+  setTimeout(() => {
+    const checked = cb.checked;
+    if (id === 'none' && checked) {
+      ALLERGENS.forEach(a => { if (a.id !== 'none') { document.getElementById('cb-'+a.id).checked=false; document.getElementById('ac-'+a.id).classList.remove('checked'); } });
+    } else if (id !== 'none' && checked) {
+      document.getElementById('cb-none').checked = false;
+      document.getElementById('ac-none').classList.remove('checked');
+    }
+    chip.classList.toggle('checked', checked);
+    const seriousSelected = ALLERGENS.filter(a => a.serious && document.getElementById('cb-'+a.id).checked);
+    document.getElementById('allergy-warn').style.display = seriousSelected.length ? 'block' : 'none';
+  }, 0);
+}
+
+// Occasion select
+let selectedOcc = '';
+function selectOcc(id) {
+  document.querySelectorAll('.occ-chip').forEach(c => c.classList.remove('selected'));
+  document.getElementById('oc-' + id).classList.add('selected');
+  document.getElementById('occ-custom-wrap').style.display = id === 'other' ? 'block' : 'none';
+  selectedOcc = id;
+}
+
+function updateChar() {
+  document.getElementById('char-left').textContent = 300 - document.getElementById('special-req').value.length;
+}
+
+function setDone(badgeId, done) {
+  document.getElementById(badgeId).classList.toggle('done', done);
+}
+
+// Collect form data as JSON for Apps Script
+function collectFormData() {
+  const allergens = ALLERGENS.filter(a => document.getElementById('cb-'+a.id)?.checked).map(a => a.label);
+  const flavors = [];
+  document.querySelectorAll('.qty-select').forEach(s => {
+    if (s.value) {
+      const i = parseInt(s.dataset.i);
+      const qty = parseInt(s.value);
+      const isWhole = s.value.endsWith('w');
+      flavors.push(`${FLAVORS[i].name}: ${qty} ${isWhole ? 'whole cake(s)' : 'slice(s)'}`);
+    }
+  });
+  const locChecked = document.querySelector('input[name=location]:checked');
+  return {
+    timestamp:      new Date().toISOString(),
+    firstName:      document.getElementById('fname').value.trim(),
+    lastName:       document.getElementById('lname').value.trim(),
+    email:          document.getElementById('email').value.trim(),
+    phone:          document.getElementById('phone').value.trim(),
+    pickupDate:     document.getElementById('pickup-date').value,
+    customDate:     document.getElementById('custom-date').value.trim(),
+    location:       locChecked ? locChecked.value : '',
+    flavors:        flavors.join('; '),
+    allergies:      allergens.join(', '),
+    otherAllergy:   document.getElementById('other-allergy').value.trim(),
+    occasion:       selectedOcc,
+    specialRequest: document.getElementById('special-req').value.trim(),
+  };
+}
+
+// Generate order reference
+function genRef() {
+  return 'MPB-' + String(Math.floor(Math.random()*9000)+1000);
+}
+
+// Validate and submit
+function submitOrder() {
+  let ok = true;
+  // Contact
+  if (!document.getElementById('fname').value.trim()) { document.getElementById('err-fname').style.display='block'; document.getElementById('fname').classList.add('error'); ok=false; }
+  else { document.getElementById('err-fname').style.display='none'; document.getElementById('fname').classList.remove('error'); }
+  if (!document.getElementById('lname').value.trim()) { document.getElementById('err-lname').style.display='block'; document.getElementById('lname').classList.add('error'); ok=false; }
+  else { document.getElementById('err-lname').style.display='none'; document.getElementById('lname').classList.remove('error'); }
+  const em = document.getElementById('email').value.trim();
+  if (!em || !em.includes('@')) { document.getElementById('err-email').style.display='block'; document.getElementById('email').classList.add('error'); ok=false; }
+  else { document.getElementById('err-email').style.display='none'; document.getElementById('email').classList.remove('error'); }
+  // Date
+  if (!document.getElementById('pickup-date').value) { document.getElementById('err-date').style.display='block'; document.getElementById('pickup-date').classList.add('error'); ok=false; }
+  else { document.getElementById('err-date').style.display='none'; document.getElementById('pickup-date').classList.remove('error'); }
+  // Location
+  if (!document.querySelector('input[name=location]:checked')) { document.getElementById('err-loc').style.display='block'; ok=false; }
+  else { document.getElementById('err-loc').style.display='none'; }
+
+  if (!ok) { document.querySelector('.error')?.scrollIntoView({behavior:'smooth',block:'center'}); return; }
+
+  const data = collectFormData();
+  const ref  = genRef();
+
+  // ── Send to Google Apps Script Web App ───────────────────────────────────
+  // Replace SCRIPT_URL below with your deployed Apps Script web app URL
+  const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxQnbjd4vQxeJVX-bFfiOE5HOKukQQ3CYAqRDozvYzqkv8knNkxPP0rtm8MOwKbaSLE/exec';
+
+  if (SCRIPT_URL !== 'https://script.google.com/macros/s/AKfycbzvXH56OI5hk-7MjZyKb4OA-JdTokoHUH-HPtNhyQw4xIDwTbmCtqoRhQ3MjtR3MgfC/exec') {
+    fetch(SCRIPT_URL, {
+      method: 'POST',
+      mode:   'no-cors',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({...data, orderRef: ref}),
+    }).catch(err => console.error('Submission error:', err));
+  }
+
+  // Show success screen
+  document.getElementById('form-body').style.display   = 'none';
+  document.querySelector('.submit-section').style.display = 'none';
+  document.getElementById('success-screen').style.display  = 'block';
+  document.getElementById('order-ref').textContent = 'Order #' + ref;
+  window.scrollTo({top: 0, behavior: 'smooth'});
+}
+
+buildFlavors();
+buildAllergens();
+buildOccasions();
+</script>
+</body>
+</html>
