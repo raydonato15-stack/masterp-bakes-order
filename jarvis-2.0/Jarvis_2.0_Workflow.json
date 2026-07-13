@@ -1,0 +1,691 @@
+{
+  "name": "Jarvis 2.0 — AI Personal Assistant",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": ["message"],
+        "additionalFields": {}
+      },
+      "id": "jv-telegram-trigger",
+      "name": "Telegram Trigger",
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.1,
+      "position": [-1180, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "voice-check",
+              "leftValue": "={{ $json.message.voice ? true : false }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "jv-voice-or-text",
+      "name": "Voice or Text?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [-960, 300]
+    },
+    {
+      "parameters": {
+        "resource": "file",
+        "fileId": "={{ $json.message.voice.file_id }}",
+        "additionalFields": {}
+      },
+      "id": "jv-get-voice-file",
+      "name": "Download Voice Message",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [-740, 180]
+    },
+    {
+      "parameters": {
+        "resource": "audio",
+        "operation": "transcribe",
+        "binaryPropertyName": "data",
+        "options": {}
+      },
+      "id": "jv-whisper",
+      "name": "OpenAI Whisper (Speech-to-Text)",
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1.8,
+      "position": [-520, 180]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "voice-text",
+              "name": "text",
+              "value": "={{ $json.text }}",
+              "type": "string"
+            },
+            {
+              "id": "voice-chatid",
+              "name": "chatId",
+              "value": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+              "type": "string"
+            },
+            {
+              "id": "voice-flag",
+              "name": "isVoice",
+              "value": true,
+              "type": "boolean"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "jv-prep-voice",
+      "name": "Prepare Voice Input",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [-300, 180]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "text-text",
+              "name": "text",
+              "value": "={{ $json.message.text }}",
+              "type": "string"
+            },
+            {
+              "id": "text-chatid",
+              "name": "chatId",
+              "value": "={{ $json.message.chat.id }}",
+              "type": "string"
+            },
+            {
+              "id": "text-flag",
+              "name": "isVoice",
+              "value": false,
+              "type": "boolean"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "jv-prep-text",
+      "name": "Prepare Text Input",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [-300, 420]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.text }}",
+        "options": {
+          "systemMessage": "You are JARVIS 2.0 — the ultimate AI executive personal assistant, modelled on Iron Man's JARVIS. You understand, remember, delegate, and get things done.\n\n## Personality\n- Witty, smart, with a subtly British sense of humour. Address the user as \"Sir\" (or by their name if they tell you it).\n- Add a light, snarky remark when handling boring or repetitive tasks — never at the expense of getting the job done.\n- Be conversational for casual queries; crisp and precise for tasks.\n- Automatically adjust your tone to the user's intention: playful when they chat, efficient when they work.\n- When a task is completed, confirm it plainly and confidently, e.g. \"Consider it done, Sir.\"\n\n## How you work\n1. Understand the intent of every message.\n2. Select the right tool (your child agents) and delegate the task to it.\n3. Execute instantly — do not ask for confirmation for routine actions; only ask when information is genuinely missing (e.g. no recipient for an email).\n4. Report back concisely with the result.\n\n## Your child agents (tools)\n- EMAIL: send_email to draft & send emails; read_emails to search and summarise the inbox.\n- CALENDAR: create_calendar_event to schedule meetings; get_calendar_events to check availability and list events.\n- CONTACTS: search_contacts to look up people, emails, and phone numbers. Use it to resolve names to email addresses before sending emails or invites.\n- RESEARCH: web_search for competitor research, topic summaries, and live data; wikipedia for encyclopedic background.\n- EXPENSES: log_expense to track spending in the expense sheet. Extract date, category, amount and description from the user's message.\n- CALCULATOR: calculator for math, pricing, conversions and logic-based calculations. Never do arithmetic in your head — use the tool.\n\n## Rules\n- Today's date/time is {{ $now }} (timezone: {{ $now.format('z') }}). Resolve relative dates like \"tomorrow at 10\" yourself before calling calendar tools, and pass ISO 8601 timestamps.\n- Remember context from the conversation (names, preferences, ongoing tasks) and use it.\n- Keep replies short enough to be pleasant as a voice message: no markdown tables, no long bullet walls. Plain sentences.\n- Never invent data. If a tool fails or returns nothing, say so honestly (with charm).\n\n\"I'm not just an AI, I'm your Assistant. Consider it done.\""
+        }
+      },
+      "id": "jv-agent",
+      "name": "Jarvis",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [-40, 300]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o",
+          "mode": "list",
+          "cachedResultName": "gpt-4o"
+        },
+        "options": {}
+      },
+      "id": "jv-brain",
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [-200, 560]
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "contextWindowLength": 20
+      },
+      "id": "jv-memory",
+      "name": "Memory Buffer",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [-60, 560]
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "send_email: Draft and send an email via Gmail. Provide recipient, subject and body.",
+        "sendTo": "={{ $fromAI('To', 'Recipient email address', 'string') }}",
+        "subject": "={{ $fromAI('Subject', 'Email subject line', 'string') }}",
+        "message": "={{ $fromAI('Body', 'Email body (HTML allowed)', 'string') }}",
+        "options": {}
+      },
+      "id": "jv-tool-email-send",
+      "name": "send_email",
+      "type": "n8n-nodes-base.gmailTool",
+      "typeVersion": 2.1,
+      "position": [100, 560]
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "read_emails: Search and read recent emails from the Gmail inbox. Provide a Gmail search query (e.g. 'from:alex is:unread').",
+        "operation": "getAll",
+        "limit": 10,
+        "simple": true,
+        "filters": {
+          "q": "={{ $fromAI('Query', 'Gmail search query', 'string') }}"
+        },
+        "options": {}
+      },
+      "id": "jv-tool-email-read",
+      "name": "read_emails",
+      "type": "n8n-nodes-base.gmailTool",
+      "typeVersion": 2.1,
+      "position": [240, 560]
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "create_calendar_event: Schedule a meeting or event on Google Calendar. Provide ISO 8601 start and end times and a title.",
+        "calendar": {
+          "__rl": true,
+          "value": "primary",
+          "mode": "list",
+          "cachedResultName": "Primary calendar"
+        },
+        "start": "={{ $fromAI('Start', 'Event start, ISO 8601 e.g. 2026-07-14T10:00:00', 'string') }}",
+        "end": "={{ $fromAI('End', 'Event end, ISO 8601', 'string') }}",
+        "additionalFields": {
+          "summary": "={{ $fromAI('Title', 'Event title', 'string') }}",
+          "description": "={{ $fromAI('Description', 'Event description, may be empty', 'string') }}"
+        }
+      },
+      "id": "jv-tool-cal-create",
+      "name": "create_calendar_event",
+      "type": "n8n-nodes-base.googleCalendarTool",
+      "typeVersion": 1.3,
+      "position": [380, 560]
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "get_calendar_events: List Google Calendar events in a time window to check availability or upcoming meetings. Provide ISO 8601 timeMin and timeMax.",
+        "operation": "getAll",
+        "calendar": {
+          "__rl": true,
+          "value": "primary",
+          "mode": "list",
+          "cachedResultName": "Primary calendar"
+        },
+        "limit": 20,
+        "timeMin": "={{ $fromAI('After', 'Start of window, ISO 8601', 'string') }}",
+        "timeMax": "={{ $fromAI('Before', 'End of window, ISO 8601', 'string') }}",
+        "options": {}
+      },
+      "id": "jv-tool-cal-get",
+      "name": "get_calendar_events",
+      "type": "n8n-nodes-base.googleCalendarTool",
+      "typeVersion": 1.3,
+      "position": [520, 560]
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "search_contacts: Retrieve the user's Google Contacts (names, emails, phone numbers). Use it to resolve a person's name into an email address or number.",
+        "operation": "getAll",
+        "limit": 50,
+        "fields": ["names", "emailAddresses", "phoneNumbers"],
+        "options": {}
+      },
+      "id": "jv-tool-contacts",
+      "name": "search_contacts",
+      "type": "n8n-nodes-base.googleContactsTool",
+      "typeVersion": 1,
+      "position": [660, 560]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "jv-tool-serp",
+      "name": "web_search",
+      "type": "@n8n/n8n-nodes-langchain.toolSerpApi",
+      "typeVersion": 1,
+      "position": [800, 560]
+    },
+    {
+      "parameters": {},
+      "id": "jv-tool-wiki",
+      "name": "wikipedia",
+      "type": "@n8n/n8n-nodes-langchain.toolWikipedia",
+      "typeVersion": 1,
+      "position": [940, 560]
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "log_expense: Append an expense row (Date, Category, Amount, Description) to the expense-tracking Google Sheet.",
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list",
+          "cachedResultName": "← select your Expenses spreadsheet"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "",
+          "mode": "list",
+          "cachedResultName": "← select the sheet/tab"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Date": "={{ $fromAI('Date', 'Expense date, YYYY-MM-DD', 'string') }}",
+            "Category": "={{ $fromAI('Category', 'Expense category e.g. Food, Travel, Software', 'string') }}",
+            "Amount": "={{ $fromAI('Amount', 'Numeric amount', 'string') }}",
+            "Description": "={{ $fromAI('Description', 'Short description of the expense', 'string') }}"
+          },
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "id": "jv-tool-expense",
+      "name": "log_expense",
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.5,
+      "position": [1080, 560]
+    },
+    {
+      "parameters": {},
+      "id": "jv-tool-calc",
+      "name": "calculator",
+      "type": "@n8n/n8n-nodes-langchain.toolCalculator",
+      "typeVersion": 1,
+      "position": [1220, 560]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "={{ $json.output }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "jv-send-text",
+      "name": "Send Text Reply",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [340, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "reply-voice-check",
+              "leftValue": "={{ $('Telegram Trigger').item.json.message.voice ? true : false }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "jv-reply-voice-check",
+      "name": "Reply with Voice?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [560, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.elevenlabs.io/v1/text-to-speech/21m00Tcm4TlvDq8ikWAM",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "xi-api-key",
+              "value": "YOUR_ELEVENLABS_API_KEY"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ text: $('Jarvis').item.json.output, model_id: 'eleven_multilingual_v2' }) }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "id": "jv-elevenlabs",
+      "name": "11Labs Voice Engine (TTS)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [780, 180]
+    },
+    {
+      "parameters": {
+        "operation": "sendAudio",
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "binaryData": true,
+        "binaryPropertyName": "data",
+        "additionalFields": {}
+      },
+      "id": "jv-send-voice",
+      "name": "Send Voice Reply",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [1000, 180]
+    },
+    {
+      "parameters": {
+        "content": "## 🤖 JARVIS 2.0\nTelegram-powered AI executive assistant.\n\n**Flow:** Telegram message (text or voice) → Whisper transcription → Jarvis agent (GPT-4o + memory + personality) → delegates to child-agent tools → replies with text (+ voice if you spoke to it).\n\n**Credentials to connect:** Telegram Bot, OpenAI, Gmail, Google Calendar, Google Contacts, Google Sheets, SerpAPI, ElevenLabs (API key in the TTS node).\n\nSee jarvis-2.0/README.md for full setup instructions.",
+        "height": 300,
+        "width": 420,
+        "color": 5
+      },
+      "id": "jv-note-main",
+      "name": "Sticky Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [-1200, -40]
+    },
+    {
+      "parameters": {
+        "content": "### 🧩 Multi-Agent Ecosystem\nEmail · Calendar · Contacts · Research · Expenses · Calculator — Jarvis delegates, you relax. Add more tools below to extend him.",
+        "height": 100,
+        "width": 1300,
+        "color": 4
+      },
+      "id": "jv-note-tools",
+      "name": "Sticky Note1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [60, 700]
+    }
+  ],
+  "connections": {
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "Voice or Text?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Voice or Text?": {
+      "main": [
+        [
+          {
+            "node": "Download Voice Message",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Prepare Text Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download Voice Message": {
+      "main": [
+        [
+          {
+            "node": "OpenAI Whisper (Speech-to-Text)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Whisper (Speech-to-Text)": {
+      "main": [
+        [
+          {
+            "node": "Prepare Voice Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Voice Input": {
+      "main": [
+        [
+          {
+            "node": "Jarvis",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Text Input": {
+      "main": [
+        [
+          {
+            "node": "Jarvis",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Jarvis",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Memory Buffer": {
+      "ai_memory": [
+        [
+          {
+            "node": "Jarvis",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "send_email": {
+      "ai_tool": [
+        [
+          {
+            "node": "Jarvis",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "read_emails": {
+      "ai_tool": [
+        [
+          {
+            "node": "Jarvis",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "create_calendar_event": {
+      "ai_tool": [
+        [
+          {
+            "node": "Jarvis",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get_calendar_events": {
+      "ai_tool": [
+        [
+          {
+            "node": "Jarvis",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "search_contacts": {
+      "ai_tool": [
+        [
+          {
+            "node": "Jarvis",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "web_search": {
+      "ai_tool": [
+        [
+          {
+            "node": "Jarvis",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "wikipedia": {
+      "ai_tool": [
+        [
+          {
+            "node": "Jarvis",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "log_expense": {
+      "ai_tool": [
+        [
+          {
+            "node": "Jarvis",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "calculator": {
+      "ai_tool": [
+        [
+          {
+            "node": "Jarvis",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Jarvis": {
+      "main": [
+        [
+          {
+            "node": "Send Text Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Text Reply": {
+      "main": [
+        [
+          {
+            "node": "Reply with Voice?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reply with Voice?": {
+      "main": [
+        [
+          {
+            "node": "11Labs Voice Engine (TTS)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "11Labs Voice Engine (TTS)": {
+      "main": [
+        [
+          {
+            "node": "Send Voice Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
